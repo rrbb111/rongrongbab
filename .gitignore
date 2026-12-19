@@ -1,0 +1,40 @@
+# 密钥与本地配置
+.env
+.env.*
+!.env.example
+
+# Python / Node / IDE 缓存
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+node_modules/
+.DS_Store
+.idea/
+.vscode/
+
+# 真实生产数据与训练产物（公开仓库禁止提交）
+数据/**/*.xlsx
+数据/**/*.xls
+数据/**/*.csv
+模型/**/*.pkl
+模型/**/*.joblib
+模型/**/*.bin
+运行记录/
+输出/
+临时文件/
+
+# 本地生成文件
+*.sqlite
+*.sqlite3
+*.db
+*.log
+
+# 保留目录说明/占位文件
+!数据/**/.gitkeep
+!模型/**/.gitkeep
+!输出/**/.gitkeep
+

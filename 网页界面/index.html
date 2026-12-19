@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI辅助调色系统</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="title-card"><h1>AI辅助调色系统</h1></header>
+    <div class="taskbar">
+      <div><label for="savedTasks">历史任务</label><select id="savedTasks"><option value="">选择本浏览器历史任务</option></select><input id="restoreId" placeholder="输入任务编号恢复" aria-label="待恢复任务编号"><button id="restoreTask" class="button subtle">恢复任务</button><button id="newTask" class="button subtle">新建任务</button></div>
+    </div>
+    <section class="card">
+      <div class="base-grid">
+        <label>日期<input id="jobDate" type="date" required></label>
+        <label>供应商<select id="supplier"><option>YCR</option></select></label>
+        <label>颜色代码<input id="colorCode" list="colorOptions" maxlength="100" autocomplete="off" placeholder="选择已有代码或手动输入"><datalist id="colorOptions"></datalist></label>
+        <label>油漆批次<input id="paintBatch" maxlength="100" placeholder="手动输入批次"></label>
+        <label>温度 °C<input id="temperature" type="number" step="any" placeholder="手动输入"></label>
+        <label>湿度 %RH<input id="humidity" type="number" min="0" max="100" step="any" placeholder="手动输入"></label>
+      </div>
+      <p class="hint" id="inputSaveStatus" role="status">可直接填写；停止输入后自动保存。首次接受 AI 或选择技术员方案后锁定。</p>
+    </section>
+    <section class="card">
+      <div class="comparison">
+        <article class="sample standard">
+          <h2>标准样品</h2>
+          <div class="three-grid">
+            <label>L 标准值<input id="standardL" type="number" min="0" max="100" step="any"></label>
+            <label>a 标准值<input id="standardA" type="number" step="any"></label>
+            <label>b 标准值<input id="standardB" type="number" step="any"></label>
+          </div>
+          <div class="two-grid">
+            <label>光泽<input id="standardGloss" type="number" min="0" step="any"></label>
+            <label>膜厚 μm<input id="standardFilm" type="number" min="0.000001" step="any"></label>
+          </div>
+          <div class="swatch-row"><strong>标准样品颜色预览</strong><div class="swatch" id="standardSwatch"></div><span id="standardLab">等待输入 Lab</span></div>
+        </article>
+        <article class="sample measured">
+          <h2 id="currentTitle">首件</h2>
+          <div class="three-grid">
+            <label>L 实测值<input id="firstL" type="number" min="0" max="100" step="any"></label>
+            <label>a 实测值<input id="firstA" type="number" step="any"></label>
+            <label>b 实测值<input id="firstB" type="number" step="any"></label>
+          </div>
+          <div class="four-grid">
+            <label>光泽<input id="firstGloss" type="number" min="0" step="any"></label>
+            <label>膜厚 μm<input id="firstFilm" type="number" min="0.000001" step="any"></label>
+            <label>目视<select id="firstVisual"><option value="">请选择</option><option>OK</option><option>NG</option></select></label>
+            <label>CMC 人工输入<input id="firstCmc" type="number" min="0" step="any"></label>
+          </div>
+          <div class="swatch-row"><strong id="currentPreview">首件颜色预览</strong><div class="swatch" id="firstSwatch"></div><span id="firstLab">等待输入 Lab</span></div>
+        </article>
+      </div>
+    </section>
+    <section class="card">
+      <h2>调色次数 <span class="caption" id="roundCaption">当前第 1 次</span></h2>
+      <div class="rounds" id="rounds" role="group" aria-label="当前轮次和历史轮次"></div>
+      <p class="hint">从第 1 次开始；失败自动进入下一轮。已完成次数可点击查看记录，不会覆盖当前轮次。</p>
+    </section>
+    <section class="card adjustment-workspace">
+      <div class="adjustment-grid">
+        <div class="adjustment-plan">
+          <h2>AI 调整方案 <span class="badge" id="modelBadge">YCR 量化模型</span></h2>
+          <div class="plan-box">
+            <p id="planReason">录入首件后，将根据实际 Lab、温湿度及累计加料量生成本轮建议。</p>
+            <div class="pigment-table-wrap"><table class="pigment-table"><thead><tr id="pigmentHead"></tr></thead><tbody><tr id="pigmentAmounts"></tr></tbody></table></div>
+            <p class="hint" id="planRisk">预测值不能代替现场复测。AI 方案须由技术员确认后执行。</p>
+          </div>
+          <div class="actions plan-actions">
+            <button id="generatePlan" class="button primary">生成调色方案</button>
+            <button id="acceptAI" class="button dark">接受 AI 方案</button>
+            <button id="rejectAI" class="button dark">不接受，改用技术员方案</button>
+            <button id="confirmTech" class="button primary" hidden>确认技术员方案</button>
+            <span id="decisionLabel" class="hint">尚未确认执行方案</span>
+          </div>
+          <details id="candidateDetails" hidden><summary>查看 Top3 候选预测（非实测）</summary><div id="candidateList"></div></details>
+        </div>
+        <aside class="agent-panel" aria-label="技术员主Agent问答">
+          <div class="agent-header"><div><span class="agent-kicker">YCR COPILOT</span><h2>技术员问答助手</h2></div><button id="resetAgent" class="agent-reset" type="button">新对话</button></div>
+          <p class="agent-intro">当前任务的颜色、Lab、膜厚和累计加料会自动带入。可以直接问偏色、加量、失败原因或历史案例。</p>
+          <div id="agentMessages" class="agent-messages" aria-live="polite"><div class="agent-message system">你好，我可以读取当前YCR任务并调用本地试算工具。你想先检查偏色，还是试算一个加量方案？</div></div>
+          <div class="agent-compose"><textarea id="agentQuestion" rows="3" maxlength="2000" placeholder="向调色助手提问…（Ctrl/⌘ + Enter发送）"></textarea><button id="askAgent" class="agent-send" type="button" aria-label="发送问题">发送</button></div>
+          <p class="agent-status" id="agentStatus">网络搜索未接入 · 试算结果不会直接执行加料</p>
+        </aside>
+      </div>
+    </section>
+    <section class="card">
+      <h2>本轮调整后的测量结果 <span class="caption">全部由技术员实测输入</span></h2>
+      <div class="result-grid">
+        <label>L<input id="resultL" type="number" min="0" max="100" step="any" placeholder="实测 L"></label>
+        <label>a<input id="resultA" type="number" step="any" placeholder="实测 a"></label>
+        <label>b<input id="resultB" type="number" step="any" placeholder="实测 b"></label>
+        <label>CMC<input id="resultCmc" type="number" min="0" step="any" placeholder="人工输入"></label>
+        <label>目视<select id="resultVisual"><option value="">请选择</option><option>OK</option><option>NG</option></select></label>
+        <label>光泽<input id="resultGloss" type="number" min="0" step="any"></label>
+        <label>膜厚 μm<input id="resultFilm" type="number" min="0.000001" step="any"></label>
+        <div class="result-actions"><button id="markSuccess" class="button dark">成功</button><button id="markFailure" class="button dark">失败，进入下一轮</button></div>
+      </div>
+      <p class="hint">色差条件：计算 CMC &lt; 0.4、人工 CMC &lt; 0.4、|ΔL| / |Δa| / |Δb| 均 &lt; 0.2、目视 OK。光泽和膜厚合格性由技术员复核。</p>
+      <div id="flowStatus" class="status" role="status" aria-live="polite">请录入基础信息、标准样品与首件，保存后生成方案。</div>
+    </section>
+    <section class="card">
+      <h2>调色过程记录 <span class="caption" id="historyCount">0 条记录</span></h2>
+      <div class="history-wrap"><table class="history-table">
+        <thead><tr><th>次数</th><th>L</th><th>a</th><th>b</th><th>ΔL</th><th>Δa</th><th>Δb</th><th>人工CMC</th><th>计算CMC</th><th>光泽</th><th>膜厚</th><th>目视</th><th>方案来源</th><th>红</th><th>黄</th><th>蓝</th><th>绿</th><th>黑</th><th>白</th><th>棕</th><th>紫</th><th>银</th><th>PG2黄</th><th>结果</th><th>时间</th></tr></thead>
+        <tbody id="historyBody"><tr><td colspan="25" class="empty">暂无调整记录；首件不单独计入过程次数。</td></tr></tbody>
+      </table></div>
+      <p class="hint" id="historyDetail" hidden></p>
+    </section>
+    <section class="card">
+      <h2>最终方案 <span class="badge" id="finalStatus">尚未成功</span></h2>
+      <div class="final-grid" id="finalGrid"></div>
+      <div class="section-footer"><span id="saveHint">每轮自动保存本机 Excel；确认结果时可选择仅保留数据库。</span><div class="actions"><button id="exportExcel" class="button blue">导出Excel</button><button id="exportTotalExcel" class="button blue">导出累计总Excel</button><button id="confirmEnd" class="button dark">确认结果</button></div></div>
+    </section>
+    <footer>YCR 本机工作台 · 生产数据仅按配置发送给 DeepSeek · 屏幕色块不作为检验依据</footer>
+  </main>
+  <dialog id="confirmDialog">
+    <h2>确认结束本次调色？</h2>
+    <p>成功结果始终保留在数据库。确认后不可再修改，但可以继续导出，并新建任务。</p>
+    <label class="checkbox-option"><input id="saveExcelOnFinish" type="checkbox" checked> 保存本机 Excel</label>
+    <p class="hint">取消勾选将移除该任务已自动保存的本机 Excel，并将其全部轮次排除出累计总表，仅保留数据库记录；以后仍可单独手动导出。不会删除其他任务的文件。</p>
+    <div class="actions"><button id="cancelFinish" class="button subtle">返回检查</button><button id="finishTask" class="button primary">确认并归档</button></div>
+  </dialog>
+</body>
+</html>

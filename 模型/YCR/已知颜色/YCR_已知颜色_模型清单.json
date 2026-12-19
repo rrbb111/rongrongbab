@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "supplier": "YCR",
+  "kind": "已知颜色",
+  "colorFeatureUsed": true,
+  "classifierFeatures": [
+    "颜色",
+    "L",
+    "a",
+    "b",
+    "dL",
+    "da",
+    "db",
+    "温度平均值",
+    "湿度平均值"
+  ],
+  "deltaFeatures": [
+    "颜色",
+    "膜厚",
+    "L",
+    "a",
+    "b",
+    "红",
+    "黄",
+    "蓝",
+    "绿",
+    "黑",
+    "白",
+    "棕",
+    "紫",
+    "银",
+    "PG2黄",
+    "温度平均值",
+    "湿度平均值"
+  ],
+  "stepData": "数据\\网页模型\\YCR\\YCR颜色增量数据.xlsx",
+  "stepSheet": "YCR",
+  "stepDataSHA256": "e680d0ab32cf645a524a4f041dbd0ceef97346ca95ed315019c98c3784b65222",
+  "models": {
+    "pigments": {
+      "file": "YCR_pigment_models.pkl",
+      "sha256": "5e229a455cb5ee095631de8436dea09a9c1f531da79d0a6ca1518f292ac3506d"
+    },
+    "L": {
+      "file": "YCR_ΔL_best_model.pkl",
+      "sha256": "41623624311f90aa4969a3b81e0434a160bdd8366034fe03106d51c4932a2eec"
+    },
+    "a": {
+      "file": "YCR_Δa_best_model.pkl",
+      "sha256": "9604fae51a854b600ddc5b7fc4373640c0e9515235ef1048caf929720619d7e8"
+    },
+    "b": {
+      "file": "YCR_Δb_best_model.pkl",
+      "sha256": "7acce2a4161a60de66562e7bd59fd62049a6cb7fff635b9fcede5ce4c523efa5"
+    }
+  }
+}
